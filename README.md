@@ -60,9 +60,9 @@ Codes vérifiés sur l'API Découpage administratif (geo.api.gouv.fr). Deux dép
 | `sql/` | Schémas et tables (`cadastre`, `urba`, `sup`, `risques`, `veille`, `controle`), fonctions de l'API, vues de diffusion |
 | `etl/` | Scripts d'intégration et de contrôle (Python) |
 | `veille/` | Script de veille des sources |
-| `.github/workflows/` | Exécution planifiée de la veille et de la réintégration |
+| `.github/workflows/` | Veille planifiée et réintégration ; compilation et publication du viewer |
 | `geoserver/` | Déploiement GeoServer + Caddy (Docker), styles SLD, publication par l'API REST |
-| `docs/` | Viewer Leaflet statique (publié par GitHub Pages) |
+| `viewer/` | Viewer Leaflet en TypeScript (Vite), publié sur GitHub Pages |
 | `captures/` | Captures d'écran du viewer |
 
 ### Choix techniques
@@ -74,7 +74,7 @@ Codes vérifiés sur l'API Découpage administratif (geo.api.gouv.fr). Deux dép
 | **Modèle CNIG** | Noms et codes des standards PLU, SUP et PPR : les données restent comparables à celles des autres territoires. |
 | **Veille par empreinte** | On compare un condensé (SHA-256) des seuls champs significatifs de chaque source : pas de faux changements, et chaque écart est expliqué champ par champ. |
 | **GeoServer derrière Caddy** | WMS standard lisible par tout SIG ; Caddy gère le HTTPS automatiquement et ne laisse passer que le WMS (administration par tunnel SSH). |
-| **Viewer statique** | HTML, CSS et JavaScript sans compilation, hébergé gratuitement ; il n'appelle que des fonctions en lecture. |
+| **Viewer TypeScript + Vite** | Types stricts calqués sur les réponses de l'API (une colonne renommée en SQL casse la compilation, pas l'écran de l'utilisateur) ; logique et affichage séparés ; site statique hébergé gratuitement, qui n'appelle que des fonctions en lecture. |
 
 **Coût de fonctionnement** : environ 7 € HT par mois (VPS OVH) ; Supabase, GitHub Actions, GitHub Pages et DuckDNS en offre gratuite.
 
@@ -94,7 +94,7 @@ python etl/executer_sql.py sql/03_fiche_parcelle.sql sql/04_diffusion.sql sql/05
 python etl/tester_api.py        # fiche parcelle et sécurité de l'API
 ```
 
-GeoServer : [geoserver/README.md](geoserver/README.md). Veille : ajouter le secret `DATABASE_URL` dans *Settings › Secrets and variables › Actions*. Viewer : *Settings › Pages*, branche `main`, dossier `/docs`.
+GeoServer : [geoserver/README.md](geoserver/README.md). Veille : ajouter le secret `DATABASE_URL` dans *Settings › Secrets and variables › Actions*. Viewer : *Settings › Pages › Source* = « GitHub Actions » (voir [Viewer](#viewer-leaflet-typescript-github-pages)).
 
 ## Intégration des données
 
@@ -167,13 +167,13 @@ GeoServer, derrière Caddy (HTTPS), publie 5 couches en WMS : communes, parcelle
 - Styles SLD : zonage par famille (U rouge, AU orange, A jaune, N vert), SUP hachurées par groupe, PPR rouge / bleu, étiquettes selon l'échelle.
 - Vérifié depuis l'extérieur : rendu des 5 couches (GetMap), interrogation (GetFeatureInfo en JSON), en-tête CORS pour le viewer ; interface d'administration, API REST et WFS renvoient 404.
 
-## Viewer (Leaflet, GitHub Pages)
+## Viewer (Leaflet, TypeScript, GitHub Pages)
 
 | Bureau | Mobile |
 |---|---|
 | ![Onglet veille](captures/veille.png) | ![Viewer sur mobile](captures/mobile.png) |
 
-Site statique sans compilation (`docs/` : HTML, CSS, JavaScript, Leaflet 1.9.4 chargé avec contrôle d'intégrité) :
+Site statique en TypeScript strict, compilé par Vite (Leaflet 1.9.4 inclus dans le paquet, sans CDN) :
 
 - fonds Plan IGN et photographies aériennes (Géoplateforme), masque autour des 6 communes ;
 - couches WMS de GeoServer, avec opacité et légende (`GetLegendGraphic`) ;
@@ -182,7 +182,33 @@ Site statique sans compilation (`docs/` : HTML, CSS, JavaScript, Leaflet 1.9.4 c
 - recherche d'adresse (Base adresse nationale, géocodage de la Géoplateforme) ;
 - mention « Démonstration, sans valeur réglementaire » permanente ; panneau en bas d'écran sur mobile.
 
-`docs/config.js` contient l'URL de l'API, l'URL du WMS et la clé **publishable** de Supabase, faite pour être publiée : elle ne permet que d'exécuter les quatre fonctions ci-dessus.
+`viewer/src/config.ts` contient l'URL de l'API, l'URL du WMS et la clé **publishable** de Supabase, faite pour être publiée : elle ne permet que d'exécuter les quatre fonctions ci-dessus.
+
+Le code sépare la logique (données, carte) de l'affichage (gabarits HTML et événements) :
+
+```
+viewer/src/
+├── main.ts              point d'entrée : assemble carte, services et vues
+├── config.ts            URL et clé publique
+├── types/               types des réponses de l'API et du géocodage
+├── services/            appels réseau : API Supabase, géocodage BAN
+├── carte/               Leaflet : panes, fonds IGN, couches WMS, masque, sélection
+├── ui/                  vues du panneau (événements, DOM) et gabarits *-rendu.ts (fonctions pures)
+│   ├── fiche/  veille/  couches/  recherche/
+│   └── panneau.ts       onglets et repli mobile
+├── utils/               format des dates et nombres, échappement HTML, liens directs
+└── styles/style.css
+```
+
+```bash
+cd viewer
+npm install
+npm run dev       # serveur de développement (http://localhost:5173)
+npm run check     # vérification des types
+npm run build     # types + compilation dans viewer/dist
+```
+
+À chaque push sur `main` qui touche `viewer/`, le workflow `.github/workflows/viewer.yml` vérifie les types, compile et publie sur GitHub Pages ; sur une pull request, il vérifie et compile sans publier.
 
 ## Limites connues
 
@@ -209,7 +235,8 @@ Ce projet a été réalisé avec un assistant de programmation IA (Claude Code).
 | 3 | Fonction `fiche_parcelle` et tests (`sql/03_fiche_parcelle.sql`, `etl/tester_api.py`) | Testée avec le rôle `anon` sur 4 parcelles (U, A, zone rouge du Teil, SPR) ; lecture directe des tables refusée vérifiée ; noms techniques des SUP remplacés par des libellés de catégorie ; seuil « marginal » ajouté après observation des décalages cadastre / plans ; erreur supposée 404 renvoyée en 500 par l'API, corrigée (code `PGRST`) grâce au test REST |
 | 4 | Veille (`veille/veille.py`, workflow GitHub Actions) | Sources et champs ajustés d'après les réponses réelles (`--verifier`) ; second passage à vide pour vérifier l'absence de faux changements ; détection testée par altération temporaire de l'état ; garde-fou « réponse vide » ajouté puis testé par une panne simulée (le premier scénario de test ne le sollicitait pas) |
 | 5 | Configuration GeoServer / Caddy, styles SLD, script de publication REST, rôle de lecture | Version de l'image vérifiée sur le registre OSGeo plutôt que supposée ; droits du rôle `geoserver_lecteur` testés en se connectant avec lui (5 vues lisibles, tables sources et écriture refusées) ; déploiement vérifié depuis l'extérieur (HTTPS, 404 sur l'administration, rendu et GetFeatureInfo) ; échec du certificat diagnostiqué dans les journaux de Caddy (faute de frappe dans le domaine) |
-| 6 | Viewer Leaflet (`docs/`), fonctions `perimetre` et `journal_veille` (`sql/05_viewer.sql`) | Services vérifiés avant usage (géocodage Géoplateforme, tuiles IGN, CORS de GeoServer) ; empreintes d'intégrité de Leaflet recalculées sur les fichiers ; type de clé contrôlé (publishable, jamais la clé secrète) ; rendu vérifié par captures bureau et mobile (390 px) ; noms de communes répétés dans chaque tuile WMS repérés à la capture, couche des limites passée en image unique |
+| 6 | Viewer Leaflet, fonctions `perimetre` et `journal_veille` (`sql/05_viewer.sql`) | Services vérifiés avant usage (géocodage Géoplateforme, tuiles IGN, CORS de GeoServer) ; empreintes d'intégrité de Leaflet recalculées sur les fichiers ; type de clé contrôlé (publishable, jamais la clé secrète) ; rendu vérifié par captures bureau et mobile (390 px) ; noms de communes répétés dans chaque tuile WMS repérés à la capture, couche des limites passée en image unique |
 | 7 | README final, parcours de démonstration | Chiffres du README relus contre la base ; liens et captures pris sur le site en ligne |
+| 8 | Viewer réécrit en TypeScript (`viewer/`), logique et affichage séparés, publication par GitHub Actions | Compilation stricte sans erreur ; build de production vérifié par captures (fiche, couches, veille) et console sans erreur ; module JS refusé par le serveur Python local (type MIME `text/plain` sous Windows), test refait avec `vite preview` |
 
 **Règles suivies** : aucun secret dans le dépôt (historique vérifié avant le passage en public) ; aucune source supposée sans avoir été interrogée ; chaque étape vérifiée sur les données réelles avant la suivante.

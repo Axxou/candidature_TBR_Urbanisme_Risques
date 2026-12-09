@@ -12,6 +12,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
+# Viewer (Node) : dépendances et site compilé
+node_modules/
+viewer/dist/
+
 # Données téléchargées / intermédiaires (jamais versionnées)
 data/
 *.gpkg
