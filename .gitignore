@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Notes personnelles
+preparation_entretien.md
+
 # Python
 .venv/
 __pycache__/
