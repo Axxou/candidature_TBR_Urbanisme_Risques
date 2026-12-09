@@ -53,7 +53,8 @@ create table if not exists veille.source (
 comment on table  veille.source is 'Sources interrogées par la veille ; adresses et champs à ajuster après veille.py --verifier';
 comment on column veille.source.url_modele is 'Modèle d''URL : {insee} = code commune, {dep} = code département';
 
--- Valeurs de départ, à confirmer en Phase 4 (veille.py --verifier)
+-- Configuration vérifiée en Phase 4 (veille.py --verifier). Ce fichier fait
+-- référence : le rejouer met à jour les sources (sauf la colonne actif).
 insert into veille.source (code, libelle, theme, url_modele, champs_suivis, declenche_integration, commentaire) values
     ('gpu_commune',
      'GPU : statut de la commune (RNU ou document)', 'urba',
@@ -67,20 +68,28 @@ insert into veille.source (code, libelle, theme, url_modele, champs_suivis, decl
      'Nouvelle version publiée = gpu_timestamp ou id qui change'),
     ('gpu_sup',
      'GPU : servitudes d''utilité publique touchant la commune', 'sup',
-     null,
-     array['idass', 'suptype', 'idgen'], true,
-     'Interrogation par géométrie de la commune : URL construite par veille.py'),
+     'https://apicarto.ign.fr/api/gpu/assiette-sup-{s|l|p} (POST, contour de la commune)',
+     array['gpu_timestamp', 'nb_assiettes'], true,
+     'Suivi par servitude (partition GPU) : date de publication et nombre d''assiettes'),
     ('georisques_ppr',
      'Géorisques : plans de prévention des risques (GASPAR)', 'risques',
-     'https://www.georisques.gouv.fr/api/v1/gaspar/pprn?codeInsee={insee}',
-     array['idGaspar', 'libPpr', 'dateModification', 'etatRevision'], true,
-     'Vérifié : le paramètre est codeInsee (code_insee est ignoré et renvoie toute la France)'),
+     'https://www.georisques.gouv.fr/api/v1/gaspar/{pprn|pprt|pprm}?codeInsee={insee}',
+     array['libPpr', 'dateModification', 'etatRevision'], true,
+     'Le paramètre est codeInsee (code_insee est ignoré et renvoie toute la France)'),
+    ('ddt_zonage_ppr',
+     'DDT 26 et 07 : jeux de zonages réglementaires des PPR', 'risques',
+     'https://www.data.gouv.fr/api/1/datasets/{jeu}/',
+     array['last_update'], true,
+     'Date de mise à jour des jeux sur data.gouv.fr (Drôme : un jeu départemental ; Ardèche : un jeu par PPR)'),
     ('cadastre_etalab',
      'Cadastre Etalab : millésime des parcelles', 'cadastre',
      'https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/{dep}/{insee}/cadastre-{insee}-parcelles.json.gz',
-     array['last-modified', 'content-length'], true,
-     'Suivi par les en-têtes HTTP (requête HEAD), sans téléchargement')
-on conflict (code) do nothing;
+     array['millesime', 'last-modified', 'content-length'], true,
+     'Requête HEAD sans téléchargement ; « latest » redirige vers le millésime daté')
+on conflict (code) do update set
+    libelle = excluded.libelle, theme = excluded.theme, url_modele = excluded.url_modele,
+    champs_suivis = excluded.champs_suivis, declenche_integration = excluded.declenche_integration,
+    commentaire = excluded.commentaire;
 
 -- -----------------------------------------------------------------------------
 -- État de référence : dernière valeur connue de chaque objet suivi

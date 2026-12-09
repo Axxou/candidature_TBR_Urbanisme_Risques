@@ -88,7 +88,7 @@ Code de sortie non nul si une étape échoue ou s'il reste une anomalie bloquant
 - [x] Phase 1 : modèle de données
 - [x] Phase 2 : intégration des données
 - [x] Phase 3 : fiche parcelle
-- [ ] Phase 4 : veille automatique
+- [x] Phase 4 : veille automatique
 - [ ] Phase 5 : GeoServer
 - [ ] Phase 6 : viewer Leaflet
 - [ ] Phase 7 : finalisation
@@ -102,6 +102,27 @@ curl -X POST "https://<ref-projet>.supabase.co/rest/v1/rpc/fiche_parcelle"      
 Renvoie un JSON : parcelle, document d'urbanisme, zones, prescriptions, informations, servitudes (avec leurs actes), zones de PPR touchées et PPR de la commune. **Chaque élément porte sa source, la date de la donnée chez le producteur et sa date d'intégration.** Une intersection inférieure à 2 % de la parcelle est signalée `marginale` (décalage probable entre cadastre et plan). `parcelle_au_point(p_lon, p_lat)` renvoie la parcelle sous un point.
 
 Sécurité : les tables restent fermées à l'API (RLS sans politique) ; les deux fonctions sont `SECURITY DEFINER`, en lecture seule, avec un `search_path` fixé, et seules exécutables par les rôles `anon` et `authenticated`. Test : `python etl/tester_api.py`.
+
+### Veille automatique
+
+Chaque matin (GitHub Actions, `.github/workflows/veille.yml`), `veille/veille.py` interroge 6 sources pour les 6 communes et compare une empreinte des champs suivis à l'état enregistré (`veille.etat`) :
+
+| Source | Ce qui est suivi |
+|---|---|
+| GPU, commune | statut RNU |
+| GPU, document | identifiant, version et date de publication du PLU |
+| GPU, SUP | date de publication et nombre d'assiettes de chaque servitude |
+| Géorisques | liste des PPR, date de modification, révision en cours |
+| data.gouv.fr (DDT 26 et 07) | date de mise à jour des jeux de zonages PPR |
+| Cadastre Etalab | millésime, date et taille du fichier |
+
+Chaque changement est inscrit dans `veille.journal` avec `a_integrer = true` ; l'étape suivante du workflow lance `etl/integrer.py --depuis-veille`, qui réintègre les communes concernées puis solde le journal. Le rapport s'affiche dans l'onglet *Summary* de l'exécution. **Garde-fou** : si une source renvoie soudain une liste vide (panne possible), le changement est journalisé sans déclencher de réintégration.
+
+```bash
+python veille/veille.py --verifier   # ce que renvoie chaque source, champs suivis présents ?
+python veille/veille.py --dry-run    # comparaison sans écriture
+python veille/veille.py              # passage réel
+```
 
 ## Limites connues
 
@@ -124,3 +145,4 @@ _Section complétée au fil du projet : ce que l'IA a produit, ce qui a été co
 | 2 | Intégration des PPR (`etl/risques.py`) | Sources recherchées et testées une à une avant le code (Géorisques, WFS BRGM et Géoplateforme sans zonage, data.gouv, Géo-IDE, open-datara) ; paramètre Géorisques corrigé (`code_insee` ignoré → `codeInsee`) ; liens « ZIP » open-datara inutilisables, remplacés par le flux ATOM trouvé via le catalogue ; absence du PSS sud expliquée (zones publiées à 38 km du périmètre) |
 | 2 | Contrôles qualité et commande unique (`etl/controles.py`, `etl/integrer.py`) | Requête de réparation simplifiée après échec ; défaut de conception corrigé (relancer les contrôles effaçait la trace des géométries réparées) ; boucle veille → réintégration testée par simulation |
 | 3 | Fonction `fiche_parcelle` et tests (`sql/03_fiche_parcelle.sql`, `etl/tester_api.py`) | Testée avec le rôle `anon` sur 4 parcelles (U, A, zone rouge du Teil, SPR) ; lecture directe des tables refusée vérifiée ; noms techniques des SUP remplacés par des libellés de catégorie ; seuil « marginal » ajouté après observation des décalages cadastre / plans ; erreur supposée 404 renvoyée en 500 par l'API, corrigée (code `PGRST`) grâce au test REST |
+| 4 | Veille (`veille/veille.py`, workflow GitHub Actions) | Sources et champs ajustés d'après les réponses réelles (`--verifier`) ; second passage à vide pour vérifier l'absence de faux changements ; détection testée par altération temporaire de l'état ; garde-fou « réponse vide » ajouté puis testé par une panne simulée (mon premier scénario de test ne le sollicitait pas) |

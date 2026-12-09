@@ -1,0 +1,66 @@
+# Veille quotidienne des sources, puis réintégration des communes signalées.
+# Le rapport s'affiche dans l'onglet « Summary » de chaque exécution.
+# Secret requis : DATABASE_URL (Settings > Secrets and variables > Actions).
+name: Veille des sources
+
+on:
+  schedule:
+    # 5 h UTC = 6 h à Paris en hiver (7 h en été : cron GitHub en UTC, sans changement d'heure).
+    # GitHub peut décaler les tâches planifiées de quelques minutes en période chargée.
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Mode d'exécution"
+        type: choice
+        options: [reel, dry-run]
+        default: reel
+
+concurrency:
+  group: veille        # jamais deux passages en parallèle sur la même base
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dépendances
+        run: pip install -r requirements.txt
+
+      - name: Connexion à la base
+        run: python etl/test_connexion.py
+
+      - name: Veille
+        run: |
+          if [ "${{ github.event.inputs.mode }}" = "dry-run" ]; then
+            python veille/veille.py --dry-run
+          else
+            python veille/veille.py --declencheur ${{ github.event_name == 'schedule' && 'cron' || 'manuel' }}
+          fi
+
+      - name: Réintégration des communes signalées
+        if: github.event.inputs.mode != 'dry-run'
+        run: |
+          python etl/integrer.py --depuis-veille 2>&1 | tee integration.log
+          code=${PIPESTATUS[0]}
+          {
+            echo "## Réintégration"
+            echo '```'
+            cat integration.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
