@@ -2,6 +2,8 @@
 
 > **Démonstration, sans valeur réglementaire.** Les données affichées proviennent de sources ouvertes (Géoportail de l'Urbanisme, Géorisques, Etalab) et ne sont pas opposables.
 
+**Viewer en ligne : https://axxou.github.io/candidature_TBR_Urbanisme_Risques/** · Flux WMS : `https://poc-tbr-geomaticien.duckdns.org/geoserver/poc/wms`
+
 ## Contexte
 
 Ce dépôt est une preuve de concept réalisée dans le cadre d'une candidature. Il montre une chaîne complète de traitement de l'information d'urbanisme et des risques :
@@ -33,7 +35,7 @@ Codes vérifiés sur l'API Découpage administratif (geo.api.gouv.fr).
  ─────────────────                     ──────────                   ─────────
  API Carto GPU (DU, SUP) ─┐
  Géorisques (PPR)        ─┼─► etl/integrer.py ──► Supabase  ──► GeoServer (WMS, HTTPS) ─┐
- Cadastre Etalab         ─┘        ▲              PostgreSQL       │                      ├─► viewer/ (Leaflet,
+ Cadastre Etalab         ─┘        ▲              PostgreSQL       │                      ├─► docs/ (Leaflet,  
                                    │              + PostGIS        └► API REST ───────────┘    GitHub Pages)
                      veille/veille.py (cron 6 h)  (EPSG:2154)         fiche_parcelle(idu)
                      GitHub Actions ──► veille.journal
@@ -41,10 +43,11 @@ Codes vérifiés sur l'API Découpage administratif (geo.api.gouv.fr).
 
 | Dossier | Contenu |
 |---|---|
-| `sql/` | Schémas et tables (`cadastre`, `urba`, `sup`, `risques`, `veille`, `controle`), fonction `fiche_parcelle` |
+| `sql/` | Schémas et tables (`cadastre`, `urba`, `sup`, `risques`, `veille`, `controle`), fonctions de l'API, vues de diffusion |
 | `etl/` | Scripts d'intégration Python |
 | `veille/` | Script de veille des sources |
-| `viewer/` | Site Leaflet statique |
+| `geoserver/` | Déploiement GeoServer + Caddy (Docker), styles SLD, publication |
+| `docs/` | Viewer Leaflet statique (publié par GitHub Pages) |
 | `.github/workflows/` | Exécution planifiée de la veille |
 
 ## Installation
@@ -59,6 +62,7 @@ copy .env.example .env          # puis renseigner DATABASE_URL (pooler, mode ses
 python etl/test_connexion.py
 python etl/executer_sql.py sql/00_schemas.sql sql/01_veille.sql sql/02_tables.sql
 python etl/integrer.py --tout   # environ 1 min : cadastre, PLU, SUP, PPR, contrôles
+python etl/executer_sql.py sql/03_fiche_parcelle.sql sql/04_diffusion.sql sql/05_viewer.sql
 ```
 
 ### Intégration des données
@@ -90,7 +94,7 @@ Code de sortie non nul si une étape échoue ou s'il reste une anomalie bloquant
 - [x] Phase 3 : fiche parcelle
 - [x] Phase 4 : veille automatique
 - [x] Phase 5 : GeoServer
-- [ ] Phase 6 : viewer Leaflet
+- [x] Phase 6 : viewer Leaflet
 - [ ] Phase 7 : finalisation
 
 ### Fiche parcelle (API REST)
@@ -132,6 +136,19 @@ GeoServer, derrière Caddy (HTTPS), publie 5 couches en WMS : communes, parcelle
 - Hébergement : VPS OVH (Ubuntu 24.04), GeoServer 2.28.6 et Caddy en conteneurs Docker, certificat Let's Encrypt.
 - Vérifié depuis l'extérieur : rendu des 5 couches (GetMap), interrogation (GetFeatureInfo en JSON), en-tête CORS pour le viewer ; interface d'administration, API REST et WFS renvoient 404.
 
+### Viewer (Leaflet, GitHub Pages)
+
+Site statique sans compilation (`docs/` : HTML, CSS, JavaScript, Leaflet 1.9.4 chargé avec contrôle d'intégrité) :
+
+- fonds Plan IGN et photographies aériennes (Géoplateforme), masque autour des 6 communes ;
+- couches WMS de GeoServer, avec opacité et légende (`GetLegendGraphic`) ;
+- **clic sur une parcelle** → `parcelle_au_point` puis `fiche_parcelle` : zonage, prescriptions, servitudes et actes, zones de PPR et PPR de la commune, chacun avec sa source et ses dates ; lien partageable (`#parcelle=07319000BM0190`) ;
+- **journal de veille** (`journal_veille`) : dernier passage, changements des 90 derniers jours, filtre par commune, badge « à intégrer » ;
+- recherche d'adresse (Base adresse nationale, service de géocodage de la Géoplateforme) ;
+- mention « Démonstration, sans valeur réglementaire » permanente ; panneau en bas d'écran sur mobile.
+
+`docs/config.js` contient l'URL de l'API, l'URL du WMS et la clé **publishable** de Supabase, faite pour être publiée : elle ne permet que d'exécuter les quatre fonctions ouvertes au rôle `anon` (`sql/03_fiche_parcelle.sql`, `sql/05_viewer.sql`). Publication : *Settings › Pages › Deploy from a branch*, branche `main`, dossier `/docs`.
+
 ## Limites connues
 
 - **Données non opposables** : seuls les documents officiels font foi.
@@ -155,3 +172,4 @@ _Section complétée au fil du projet : ce que l'IA a produit, ce qui a été co
 | 3 | Fonction `fiche_parcelle` et tests (`sql/03_fiche_parcelle.sql`, `etl/tester_api.py`) | Testée avec le rôle `anon` sur 4 parcelles (U, A, zone rouge du Teil, SPR) ; lecture directe des tables refusée vérifiée ; noms techniques des SUP remplacés par des libellés de catégorie ; seuil « marginal » ajouté après observation des décalages cadastre / plans ; erreur supposée 404 renvoyée en 500 par l'API, corrigée (code `PGRST`) grâce au test REST |
 | 4 | Veille (`veille/veille.py`, workflow GitHub Actions) | Sources et champs ajustés d'après les réponses réelles (`--verifier`) ; second passage à vide pour vérifier l'absence de faux changements ; détection testée par altération temporaire de l'état ; garde-fou « réponse vide » ajouté puis testé par une panne simulée (mon premier scénario de test ne le sollicitait pas) |
 | 5 | Configuration GeoServer / Caddy, styles SLD, script de publication REST, rôle de lecture | Version de l'image vérifiée sur le registre OSGeo plutôt que supposée ; droits du rôle `geoserver_lecteur` testés en se connectant avec lui (5 vues lisibles, tables sources et écriture refusées) ; emprise de test calculée depuis la base ; déploiement vérifié depuis l'extérieur (HTTPS, 404 sur l'administration, rendu et GetFeatureInfo) ; échec du certificat diagnostiqué dans les journaux de Caddy (faute de frappe dans le domaine) |
+| 6 | Viewer Leaflet (`docs/`), fonctions `perimetre` et `journal_veille` (`sql/05_viewer.sql`) | Services vérifiés avant usage (géocodage Géoplateforme, tuiles IGN, CORS de GeoServer) ; empreintes d'intégrité de Leaflet recalculées sur les fichiers ; type de clé contrôlé (publishable, jamais la clé secrète) ; rendu vérifié par captures bureau et mobile (390 px) ; noms de communes répétés dans chaque tuile WMS repérés à la capture, couche des limites passée en image unique |

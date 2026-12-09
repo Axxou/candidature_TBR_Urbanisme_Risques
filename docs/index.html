@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Urbanisme &amp; risques – Montélimar / Le Teil (démonstration)</title>
+  <meta name="description" content="Démonstration : zonage des PLU, servitudes d'utilité publique et plans de prévention des risques de six communes autour de Montélimar et du Teil, avec veille automatique des sources.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="titre">
+      <h1>Urbanisme &amp; risques</h1>
+      <p>Montélimar / Le Teil · 6 communes</p>
+    </div>
+    <form class="recherche" role="search" autocomplete="off">
+      <label for="adresse" class="masque-visuel">Rechercher une adresse</label>
+      <input type="search" id="adresse" placeholder="Rechercher une adresse…" aria-autocomplete="list"
+             aria-controls="suggestions" aria-expanded="false">
+      <ul id="suggestions" role="listbox" hidden></ul>
+    </form>
+    <p class="bandeau-demo" title="Seuls les documents officiels (PLU, actes de SUP, PPR approuvés) sont opposables.">
+      Démonstration, sans valeur réglementaire
+    </p>
+  </header>
+
+  <main class="contenu">
+    <div id="carte" role="application" aria-label="Carte : cliquez sur une parcelle pour afficher sa fiche"></div>
+
+    <aside class="panneau" id="panneau">
+      <div class="onglets" role="tablist">
+        <button role="tab" id="onglet-fiche" aria-controls="vue-fiche" aria-selected="true">Parcelle</button>
+        <button role="tab" id="onglet-veille" aria-controls="vue-veille" aria-selected="false" tabindex="-1">
+          Veille <span class="compteur" id="compteur-veille" hidden></span>
+        </button>
+        <button role="tab" id="onglet-couches" aria-controls="vue-couches" aria-selected="false" tabindex="-1">Couches</button>
+        <button class="replier" id="replier" aria-expanded="true" aria-label="Replier le panneau">
+          <span aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <section id="vue-fiche" class="vue" role="tabpanel" aria-labelledby="onglet-fiche" aria-live="polite"></section>
+
+      <section id="vue-veille" class="vue" role="tabpanel" aria-labelledby="onglet-veille" hidden>
+        <div class="outils">
+          <label for="filtre-commune">Commune</label>
+          <select id="filtre-commune"><option value="">Toutes les communes</option></select>
+        </div>
+        <div id="veille-contenu"><p class="attente">Chargement du journal…</p></div>
+      </section>
+
+      <section id="vue-couches" class="vue" role="tabpanel" aria-labelledby="onglet-couches" hidden>
+        <h2>Fond de carte</h2>
+        <div class="fonds" id="fonds"></div>
+        <h2>Couches (WMS)</h2>
+        <ul class="couches" id="couches"></ul>
+        <h2>À propos</h2>
+        <div class="a-propos">
+          <p>Données intégrées dans PostGIS (Supabase) depuis le cadastre Etalab, le Géoportail de l'urbanisme
+            (API Carto), Géorisques et les DDT de la Drôme et de l'Ardèche. Une veille vérifie chaque matin
+            si ces sources ont changé et relance l'intégration.</p>
+          <p>Les couches sont servies par GeoServer. Pour les ouvrir dans QGIS
+            (<em>Couche › Ajouter une couche WMS</em>) :</p>
+          <p><code id="url-wms"></code></p>
+          <p><a href="https://github.com/Axxou/candidature_TBR_Urbanisme_Risques" target="_blank" rel="noopener">Code source et documentation</a></p>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
