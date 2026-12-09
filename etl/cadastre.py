@@ -3,13 +3,15 @@
 Usage :  python etl/cadastre.py --commune 26198
          python etl/cadastre.py --tout
 
-Pour chaque commune : téléchargement du GeoJSON Etalab (millésime le plus
+Pour chaque commune : contour administratif (geo.api.gouv.fr -> cadastre.commune),
+téléchargement du GeoJSON Etalab (millésime le plus
 récent), reprojection en Lambert 93, puis remplacement des parcelles de la
 commune en une seule transaction (en cas d'erreur, la base reste inchangée).
 """
 import argparse
 import gzip
 import io
+import json
 import re
 import time
 
@@ -73,8 +75,24 @@ def bilan(conn, insee: str) -> dict:
             from cadastre.parcelle where insee = %s""", (insee,)).fetchone()))
 
 
+def charger_contour(conn, insee: str) -> None:
+    """Contour administratif de la commune (geo.api.gouv.fr) -> cadastre.commune."""
+    r = requests.get(f"https://geo.api.gouv.fr/communes/{insee}",
+                     params={"fields": "nom,codeDepartement,contour", "format": "json"}, timeout=60)
+    r.raise_for_status()
+    c = r.json()
+    conn.execute("""
+        insert into cadastre.commune (insee, nom, departement, geom, date_source)
+        values (%s, %s, %s,
+                st_multi(st_transform(st_setsrid(st_geomfromgeojson(%s), 4326), %s)), current_date)
+        on conflict (insee) do update set nom = excluded.nom, geom = excluded.geom,
+            date_source = excluded.date_source, date_integration = now()""",
+        (insee, c["nom"], c["codeDepartement"], json.dumps(c["contour"]), SRID))
+
+
 def integrer(conn, insee: str) -> dict:
     t0 = time.perf_counter()
+    charger_contour(conn, insee)
     gdf, millesime = telecharger(insee)
     charger(conn, insee, gdf, millesime)
     resultat = bilan(conn, insee) | {"millesime": millesime,

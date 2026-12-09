@@ -32,6 +32,19 @@ comment on table cadastre.parcelle is 'Parcelles cadastrales Etalab des communes
 create index if not exists parcelle_geom_idx  on cadastre.parcelle using gist (geom);
 create index if not exists parcelle_insee_idx on cadastre.parcelle (insee);
 
+-- Contours des communes du périmètre (rattachement des SUP, masque du viewer)
+create table if not exists cadastre.commune (
+    insee            char(5)     primary key,
+    nom              text        not null,
+    departement      char(2)     not null,
+    geom             geometry(MultiPolygon, 2154) not null,
+    source           text        not null default 'geo.api.gouv.fr (Découpage administratif)',
+    date_source      date,
+    date_integration timestamptz not null default now()
+);
+comment on table cadastre.commune is 'Contours administratifs des communes du périmètre';
+create index if not exists commune_geom_idx on cadastre.commune using gist (geom);
+
 -- =============================================================================
 -- URBANISME (standard CNIG PLU / CC)
 -- =============================================================================
@@ -175,47 +188,58 @@ create index if not exists information_partition_idx on urba.information (partit
 -- SERVITUDES D'UTILITÉ PUBLIQUE (standard CNIG SUP)
 -- =============================================================================
 
--- Acte instituant la servitude (classes ACTE_SUP + SERVITUDE simplifiées)
+-- Acte instituant la servitude (classe ACTE_SUP)
+-- Les identifiants GPU ne sont uniques qu'au sein d'une partition (une même
+-- idass peut exister dans les partitions 26 et 07 d'une SUP) ; la jointure
+-- assiette -> acte fiable est (partition, fichier) : les conventions d'idacte
+-- et d'idgen diffèrent selon les gestionnaires (AC1, A4).
 create table if not exists sup.acte (
-    idacte           text        primary key,
-    idsup            text,                      -- servitude instituée par l'acte
+    id               bigint      generated always as identity primary key,
+    partition        text        not null,      -- partition GPU de la SUP, ex. 172014607_SUP_26_AC1
+    idacte           text        not null,
+    idsup            text,                      -- servitude instituée, si l'identifiant suit la convention CNIG
     suptype          text        not null,      -- catégorie, en minuscules : ac1, ac4, pm1, i4, t1...
-    nomsuplitt       text,                      -- nom littéral de la servitude
     nomact           text,                      -- intitulé de l'acte
     typeact          text,
     datedecis        date,
     datepub          date,
-    fichier          text,                      -- URL de l'acte
-    partition        text,                      -- partition GPU de la SUP
+    fichier          text,                      -- fichier de l'acte (clé de jointure avec sup.assiette)
     attributs        jsonb,
     source           text        not null default 'API Carto GPU (acte-sup)',
     date_source      date,
-    date_integration timestamptz not null default now()
+    date_integration timestamptz not null default now(),
+    unique (partition, idacte)
 );
 comment on table sup.acte is 'Actes instituant les servitudes d''utilité publique';
 create index if not exists acte_suptype_idx on sup.acte (suptype);
+create index if not exists acte_fichier_idx on sup.acte (partition, fichier);
 
--- Assiette de la servitude (classe ASSIETTE_SUP_S / _L / _P réunies)
+-- Assiette de la servitude (classes ASSIETTE_SUP_S / _L / _P réunies)
 create table if not exists sup.assiette (
-    idass            text        primary key,
+    id               bigint      generated always as identity primary key,
+    partition        text        not null,
+    idass            text        not null,
     idgen            text,                      -- générateur de la servitude
-    idacte           text        references sup.acte (idacte) on delete set null,
+    idsup            text,
     suptype          text        not null,
+    nomsuplitt       text,                      -- nom littéral de la servitude (ex. « Château de Rochemaure »)
     nomass           text,
-    typeass          text,                      -- type d'assiette (périmètre de protection, zone de bruit...)
+    typeass          text,                      -- type d'assiette (périmètre des abords, zone de bruit...)
+    fichier          text,                      -- fichier de l'acte : jointure avec sup.acte (partition, fichier)
     forme            text        not null check (forme in ('surf', 'lin', 'pct')),
-    partition        text,
     insee            char(5)[],                 -- communes touchées (calculées à l'intégration)
     geom             geometry(Geometry, 2154) not null,
     attributs        jsonb,
     source           text        not null default 'API Carto GPU (assiette-sup)',
     date_source      date,
-    date_integration timestamptz not null default now()
+    date_integration timestamptz not null default now(),
+    unique (partition, idass)
 );
 comment on table sup.assiette is 'Assiettes des SUP : emprise géographique où la servitude s''applique';
 create index if not exists assiette_geom_idx    on sup.assiette using gist (geom);
 create index if not exists assiette_suptype_idx on sup.assiette (suptype);
 create index if not exists assiette_insee_idx   on sup.assiette using gin (insee);
+create index if not exists assiette_fichier_idx on sup.assiette (partition, fichier);
 
 -- =============================================================================
 -- RISQUES (Géorisques / GASPAR, zonages des DDT ; standard CNIG PPR)
@@ -286,6 +310,7 @@ create index if not exists anomalie_insee_idx on controle.anomalie (insee) where
 -- L'ETL et GeoServer se connectent avec le rôle postgres (non soumis à la RLS).
 -- =============================================================================
 alter table cadastre.parcelle      enable row level security;
+alter table cadastre.commune       enable row level security;
 alter table urba.statut_commune    enable row level security;
 alter table urba.doc_urba          enable row level security;
 alter table urba.ref_typezone      enable row level security;
