@@ -18,7 +18,8 @@ administrateur ──tunnel SSH──► 127.0.0.1:8080 (interface web, API REST
 
 ## 1. Prérequis
 
-- Un VPS (OVH VPS-1, 4 Go de RAM) sous **Ubuntu 24.04**, avec son adresse IP.
+- Un VPS (4 Go de RAM minimum ; ici OVH VPS-2, 8 Go) sous **Ubuntu 24.04**, avec son adresse IP.
+- Le dépôt GitHub doit être **public** pour l'étape 4 (sinon copier le dossier avec `scp -r geoserver ubuntu@<IP_DU_VPS>:~/`).
 - Un sous-domaine dont l'enregistrement DNS **A** pointe vers cette IP : chez votre registrar (`geo.mondomaine.fr`), ou gratuitement sur [duckdns.org](https://www.duckdns.org) (`monpoc.duckdns.org`). Vérifier avec `nslookup <sous-domaine>` avant de continuer : Caddy en a besoin pour obtenir le certificat.
 
 ## 2. Préparer le serveur

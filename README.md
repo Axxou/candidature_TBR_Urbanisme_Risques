@@ -89,7 +89,7 @@ Code de sortie non nul si une étape échoue ou s'il reste une anomalie bloquant
 - [x] Phase 2 : intégration des données
 - [x] Phase 3 : fiche parcelle
 - [x] Phase 4 : veille automatique
-- [ ] Phase 5 : GeoServer
+- [x] Phase 5 : GeoServer
 - [ ] Phase 6 : viewer Leaflet
 - [ ] Phase 7 : finalisation
 
@@ -128,6 +128,10 @@ python veille/veille.py              # passage réel
 
 GeoServer, derrière Caddy (HTTPS), publie 5 couches en WMS : communes, parcelles, zonage des PLU, servitudes, zonages des PPR. Il lit les vues du schéma `diffusion` (`sql/04_diffusion.sql`) avec un rôle dédié qui ne peut lire que ces vues ; seul le WMS est exposé sur Internet. Déploiement pas à pas : [geoserver/README.md](geoserver/README.md).
 
+- **Flux WMS public** (à ajouter dans QGIS : *Couche → Ajouter une couche WMS*) : `https://poc-tbr-geomaticien.duckdns.org/geoserver/poc/wms`
+- Hébergement : VPS OVH (Ubuntu 24.04), GeoServer 2.28.6 et Caddy en conteneurs Docker, certificat Let's Encrypt.
+- Vérifié depuis l'extérieur : rendu des 5 couches (GetMap), interrogation (GetFeatureInfo en JSON), en-tête CORS pour le viewer ; interface d'administration, API REST et WFS renvoient 404.
+
 ## Limites connues
 
 - **Données non opposables** : seuls les documents officiels font foi.
@@ -150,4 +154,4 @@ _Section complétée au fil du projet : ce que l'IA a produit, ce qui a été co
 | 2 | Contrôles qualité et commande unique (`etl/controles.py`, `etl/integrer.py`) | Requête de réparation simplifiée après échec ; défaut de conception corrigé (relancer les contrôles effaçait la trace des géométries réparées) ; boucle veille → réintégration testée par simulation |
 | 3 | Fonction `fiche_parcelle` et tests (`sql/03_fiche_parcelle.sql`, `etl/tester_api.py`) | Testée avec le rôle `anon` sur 4 parcelles (U, A, zone rouge du Teil, SPR) ; lecture directe des tables refusée vérifiée ; noms techniques des SUP remplacés par des libellés de catégorie ; seuil « marginal » ajouté après observation des décalages cadastre / plans ; erreur supposée 404 renvoyée en 500 par l'API, corrigée (code `PGRST`) grâce au test REST |
 | 4 | Veille (`veille/veille.py`, workflow GitHub Actions) | Sources et champs ajustés d'après les réponses réelles (`--verifier`) ; second passage à vide pour vérifier l'absence de faux changements ; détection testée par altération temporaire de l'état ; garde-fou « réponse vide » ajouté puis testé par une panne simulée (mon premier scénario de test ne le sollicitait pas) |
-| 5 | Configuration GeoServer / Caddy, styles SLD, script de publication REST, rôle de lecture | Version de l'image vérifiée sur le registre OSGeo plutôt que supposée ; droits du rôle `geoserver_lecteur` testés en se connectant avec lui (5 vues lisibles, tables sources et écriture refusées) ; emprise de test calculée depuis la base |
+| 5 | Configuration GeoServer / Caddy, styles SLD, script de publication REST, rôle de lecture | Version de l'image vérifiée sur le registre OSGeo plutôt que supposée ; droits du rôle `geoserver_lecteur` testés en se connectant avec lui (5 vues lisibles, tables sources et écriture refusées) ; emprise de test calculée depuis la base ; déploiement vérifié depuis l'extérieur (HTTPS, 404 sur l'administration, rendu et GetFeatureInfo) ; échec du certificat diagnostiqué dans les journaux de Caddy (faute de frappe dans le domaine) |
