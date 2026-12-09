@@ -1,0 +1,21 @@
+# HTTPS automatique pour {$DOMAINE} ; seul le service WMS est relayé.
+{$DOMAINE} {
+	encode gzip
+
+	# WMS (GetCapabilities, GetMap, GetFeatureInfo, GetLegendGraphic)
+	@wms path /geoserver/wms /geoserver/poc/wms
+	handle @wms {
+		reverse_proxy geoserver:8080
+	}
+
+	# Tout le reste (interface web, REST, WFS, WCS...) est fermé au public
+	handle {
+		respond "Seul le service WMS est public : https://{$DOMAINE}/geoserver/poc/wms?service=WMS&request=GetCapabilities" 404
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}

@@ -124,6 +124,10 @@ python veille/veille.py --dry-run    # comparaison sans écriture
 python veille/veille.py              # passage réel
 ```
 
+### Diffusion WMS (GeoServer)
+
+GeoServer, derrière Caddy (HTTPS), publie 5 couches en WMS : communes, parcelles, zonage des PLU, servitudes, zonages des PPR. Il lit les vues du schéma `diffusion` (`sql/04_diffusion.sql`) avec un rôle dédié qui ne peut lire que ces vues ; seul le WMS est exposé sur Internet. Déploiement pas à pas : [geoserver/README.md](geoserver/README.md).
+
 ## Limites connues
 
 - **Données non opposables** : seuls les documents officiels font foi.
@@ -146,3 +150,4 @@ _Section complétée au fil du projet : ce que l'IA a produit, ce qui a été co
 | 2 | Contrôles qualité et commande unique (`etl/controles.py`, `etl/integrer.py`) | Requête de réparation simplifiée après échec ; défaut de conception corrigé (relancer les contrôles effaçait la trace des géométries réparées) ; boucle veille → réintégration testée par simulation |
 | 3 | Fonction `fiche_parcelle` et tests (`sql/03_fiche_parcelle.sql`, `etl/tester_api.py`) | Testée avec le rôle `anon` sur 4 parcelles (U, A, zone rouge du Teil, SPR) ; lecture directe des tables refusée vérifiée ; noms techniques des SUP remplacés par des libellés de catégorie ; seuil « marginal » ajouté après observation des décalages cadastre / plans ; erreur supposée 404 renvoyée en 500 par l'API, corrigée (code `PGRST`) grâce au test REST |
 | 4 | Veille (`veille/veille.py`, workflow GitHub Actions) | Sources et champs ajustés d'après les réponses réelles (`--verifier`) ; second passage à vide pour vérifier l'absence de faux changements ; détection testée par altération temporaire de l'état ; garde-fou « réponse vide » ajouté puis testé par une panne simulée (mon premier scénario de test ne le sollicitait pas) |
+| 5 | Configuration GeoServer / Caddy, styles SLD, script de publication REST, rôle de lecture | Version de l'image vérifiée sur le registre OSGeo plutôt que supposée ; droits du rôle `geoserver_lecteur` testés en se connectant avec lui (5 vues lisibles, tables sources et écriture refusées) ; emprise de test calculée depuis la base |
