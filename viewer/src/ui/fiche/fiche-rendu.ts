@@ -61,7 +61,7 @@ export function rendreFiche(f: FicheParcelle): string {
         <div><dt>Surface calculée</dt><dd>${nombre(p.surface_calculee_m2)} m²</dd></div>
       </dl>
       ${source(p)}
-      <p class="avertissement">${echapper(f.meta.avertissement)}</p>`, "fiche-entete")}
+      <p class="avertissement">${echapper(f.meta.avertissement)}</p>`, { ouverte: true, classe: "fiche-entete" })}
     ${blocUrbanisme(f.urbanisme, ctx)}
     ${blocServitudes(f.servitudes, ctx)}
     ${blocRisques(f.risques, ctx)}
@@ -71,11 +71,11 @@ export function rendreFiche(f: FicheParcelle): string {
 
 /**
  * Section repliable de la fiche : le titre reste visible, la flèche indique
- * l'action possible (▼ déplier, ▲ replier). Ouverte par défaut.
+ * l'action possible (▼ déplier, ▲ replier). Repliée par défaut.
  */
-function bulle(titre: string, contenu: string, classe = ""): string {
+function bulle(titre: string, contenu: string, { ouverte = false, classe = "" } = {}): string {
   return `
-    <details class="bulle ${classe}" open>
+    <details class="bulle ${classe}"${ouverte ? " open" : ""}>
       <summary class="bulle-titre">
         <span class="bulle-intitule">${titre}</span>
         <span class="bulle-fleche" aria-hidden="true"></span>
