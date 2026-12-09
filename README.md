@@ -58,18 +58,47 @@ pip install -r requirements.txt
 copy .env.example .env          # puis renseigner DATABASE_URL (pooler, mode session)
 python etl/test_connexion.py
 python etl/executer_sql.py sql/00_schemas.sql sql/01_veille.sql sql/02_tables.sql
+python etl/integrer.py --tout   # environ 1 min : cadastre, PLU, SUP, PPR, contrôles
 ```
+
+### Intégration des données
+
+| Commande | Effet |
+|---|---|
+| `python etl/integrer.py --commune 26198` | Réintègre une commune (option répétable), puis SUP, PPR et contrôles |
+| `python etl/integrer.py --tout` | Réintègre les six communes |
+| `python etl/integrer.py --depuis-veille` | Réintègre les communes signalées `a_integrer` par la veille, puis solde le journal |
+| `python etl/controles.py` | Relance seulement les contrôles qualité |
+
+Code de sortie non nul si une étape échoue ou s'il reste une anomalie bloquante.
+
+| Donnée | Source | Table |
+|---|---|---|
+| Parcelles | Cadastre Etalab (millésime le plus récent) | `cadastre.parcelle` |
+| Contours communaux | geo.api.gouv.fr | `cadastre.commune` |
+| PLU : zonage, prescriptions, informations | API Carto GPU | `urba.*` |
+| Servitudes d'utilité publique | API Carto GPU | `sup.acte`, `sup.assiette` |
+| Procédures PPR | API Géorisques v1 | `risques.ppr` |
+| Zonages réglementaires PPR | DDT 26 (WFS Géo-IDE), DDT 07 (ATOM open-datara) | `risques.zone_ppr` |
+| Anomalies | Contrôles automatiques | `controle.anomalie` |
 
 ## Avancement
 
 - [x] Phase 0 : environnement
 - [x] Phase 1 : modèle de données
-- [ ] Phase 2 : intégration des données
+- [x] Phase 2 : intégration des données
 - [ ] Phase 3 : fiche parcelle
 - [ ] Phase 4 : veille automatique
 - [ ] Phase 5 : GeoServer
 - [ ] Phase 6 : viewer Leaflet
 - [ ] Phase 7 : finalisation
+
+## Limites connues
+
+- **Données non opposables** : seuls les documents officiels font foi.
+- **Qualité des sources** : 22 géométries invalides (cadastre, GPU, DDT) réparées automatiquement ; 20 recouvrements entre zones de PLU, dont deux zones N superposées sur 1 ha à Montélimar (tracés dans `controle.anomalie`).
+- **SUP** : couverture limitée à ce que les gestionnaires publient sur le GPU ; le site patrimonial remarquable de Montélimar n'y figure que par son périmètre global ; les assiettes de PPR (PM1) ne donnent que l'enveloppe du plan.
+- **PPR** : le zonage du PSS du Rhône (1979) n'est pas publié pour le périmètre ; Montélimar n'est couverte que par un PER de 1994, un nouveau PPRi étant prescrit (2026) ; dates divergentes entre Géorisques et le GPU pour le PPRi de Châteauneuf-du-Rhône.
 
 ## Usage de l'IA
 
@@ -83,3 +112,4 @@ _Section complétée au fil du projet : ce que l'IA a produit, ce qui a été co
 | 2 | Intégration des documents d'urbanisme GPU (`etl/urba.py`) | Comportement réel de l'API vérifié avant d'écrire le code (`_limit`/`_start` ignorés : contrôle reçu = annoncé) ; comptages base = API ; couverture du zonage contrôlée contre le cadastre |
 | 2 | Intégration des SUP (`etl/sup.py`) | Trois erreurs du premier jet repérées par recoupement : identifiant d'assiette supposé unique (faux entre partitions 26/07 : T1 perdue au Teil) ; jointure acte par `idsup` (0 % pour AC1 et A4, remplacée par `fichier` : 100 %) ; rattachement communal trop large (débords le long du Rhône, seuil relatif) |
 | 2 | Intégration des PPR (`etl/risques.py`) | Sources recherchées et testées une à une avant le code (Géorisques, WFS BRGM et Géoplateforme sans zonage, data.gouv, Géo-IDE, open-datara) ; paramètre Géorisques corrigé (`code_insee` ignoré → `codeInsee`) ; liens « ZIP » open-datara inutilisables, remplacés par le flux ATOM trouvé via le catalogue ; absence du PSS sud expliquée (zones publiées à 38 km du périmètre) |
+| 2 | Contrôles qualité et commande unique (`etl/controles.py`, `etl/integrer.py`) | Requête de réparation simplifiée après échec ; défaut de conception corrigé (relancer les contrôles effaçait la trace des géométries réparées) ; boucle veille → réintégration testée par simulation |
