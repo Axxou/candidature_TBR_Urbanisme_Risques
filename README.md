@@ -57,12 +57,13 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env          # puis renseigner DATABASE_URL (pooler, mode session)
 python etl/test_connexion.py
+python etl/executer_sql.py sql/00_schemas.sql sql/01_veille.sql sql/02_tables.sql
 ```
 
 ## Avancement
 
 - [x] Phase 0 : environnement
-- [ ] Phase 1 : modèle de données
+- [x] Phase 1 : modèle de données
 - [ ] Phase 2 : intégration des données
 - [ ] Phase 3 : fiche parcelle
 - [ ] Phase 4 : veille automatique
@@ -77,3 +78,4 @@ _Section complétée au fil du projet : ce que l'IA a produit, ce qui a été co
 | Phase | Produit par l'IA | Corrigé / vérifié par moi |
 |---|---|---|
 | 0 | Arborescence, README, script de test de connexion | |
+| 1 | Schémas SQL (CNIG), RLS, contrôles de cohérence | Contrainte de géométrie réécrite : PostGIS en déduisait un faux type dans `geometry_columns` (repéré à la vérification) |
