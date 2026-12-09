@@ -101,8 +101,8 @@ a:hover { color: var(--accent-fonce); }
 .exemples strong { display: block; font-weight: 600; color: var(--accent-fonce); }
 .exemples span { font-size: .82rem; color: var(--encre-3); }
 
-.fiche-entete .surtitre { font-size: .8rem; color: var(--encre-3); }
-.fiche-entete h2 { font-size: 1.35rem; text-transform: none; letter-spacing: -.01em; color: var(--accent); margin: 2px 0 4px; font-weight: 650; }
+.fiche-entete .surtitre { display: block; font-size: .8rem; color: var(--encre-3); font-weight: 400; }
+.fiche-entete h2 { font-size: 1.35rem; text-transform: none; letter-spacing: -.01em; color: var(--accent); margin: 2px 0 0; font-weight: 650; }
 .fiche-entete .idu { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; color: var(--encre-2); }
 .lien-bouton { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; font-size: .85rem; }
 .chiffres { display: flex; gap: 24px; margin: 12px 0 4px; }
@@ -113,9 +113,30 @@ a:hover { color: var(--accent-fonce); }
   margin: 14px 0 4px; font-size: .82rem; color: var(--attention); background: var(--attention-fond);
   padding: 8px 10px; border-radius: var(--rayon);
 }
-.bloc { border-top: 1px solid var(--trait); padding-top: 14px; margin-top: 16px; }
-.bloc > h3 { font-size: 1rem; font-weight: 650; margin-bottom: 8px; color: var(--accent-fonce); }
-.bloc > p { color: var(--encre-2); }
+/* Bulles repliables de la fiche : titre toujours visible, ▼ pour déplier, ▲ pour replier */
+details.bulle {
+  margin: 0 0 12px; border: 1px solid var(--trait); border-radius: 12px; background: var(--fond);
+  box-shadow: 0 1px 3px rgba(29, 54, 64, .08); overflow: hidden;
+}
+details.bulle > summary.bulle-titre {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; list-style: none; color: inherit; font-weight: inherit; font-size: inherit;
+}
+details.bulle > summary.bulle-titre::-webkit-details-marker { display: none; }
+details.bulle > summary.bulle-titre:hover { background: var(--fond-2); color: inherit; }
+details.bulle > summary.bulle-titre:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.bulle-titre h3 { font-size: 1rem; font-weight: 650; color: var(--accent-fonce); margin: 0; }
+.bulle-fleche {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: .7rem; color: var(--accent-fonce); background: var(--accent-clair);
+}
+.bulle-fleche::after { content: "▼"; }
+details.bulle[open] .bulle-fleche::after { content: "▲"; }
+details.bulle[open] > summary.bulle-titre { border-bottom: 1px solid var(--trait); }
+.bulle-corps { padding: 10px 14px 12px; }
+.bulle-corps > p { color: var(--encre-2); }
+.bulle-corps > .avertissement { margin-bottom: 0; }
+.bulle-corps > .idu { margin-top: 0; }
 .doc { margin-bottom: 10px; color: var(--encre-2); font-size: .9rem; }
 .doc strong { color: var(--encre); }
 

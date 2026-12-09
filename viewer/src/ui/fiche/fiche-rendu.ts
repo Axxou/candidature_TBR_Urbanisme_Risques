@@ -49,10 +49,11 @@ export const rendreAucuneParcelle = () => `
 export function rendreFiche(f: FicheParcelle): string {
   const p = f.parcelle;
   const ctx: Contexte = { regleMarginale: f.meta.regle_marginale };
+  const titre = `
+    <span class="surtitre">${echapper(p.commune)} (${echapper(p.insee)})</span>
+    <h2>Parcelle ${echapper(p.section)} ${echapper(p.numero)}</h2>`;
   return `
-    <header class="fiche-entete">
-      <p class="surtitre">${echapper(p.commune)} (${echapper(p.insee)})</p>
-      <h2>Parcelle ${echapper(p.section)} ${echapper(p.numero)}</h2>
+    ${bulle(titre, `
       <p class="idu"><span>${echapper(p.idu)}</span>
         <button type="button" class="lien-bouton" id="copier-lien">Copier le lien</button></p>
       <dl class="chiffres">
@@ -60,13 +61,27 @@ export function rendreFiche(f: FicheParcelle): string {
         <div><dt>Surface calculée</dt><dd>${nombre(p.surface_calculee_m2)} m²</dd></div>
       </dl>
       ${source(p)}
-    </header>
-    <p class="avertissement">${echapper(f.meta.avertissement)}</p>
+      <p class="avertissement">${echapper(f.meta.avertissement)}</p>`, "fiche-entete")}
     ${blocUrbanisme(f.urbanisme, ctx)}
     ${blocServitudes(f.servitudes, ctx)}
     ${blocRisques(f.risques, ctx)}
     ${blocAnomalies(f.anomalies)}
     <p class="note">${echapper(f.meta.regle_marginale)}<br>Fiche générée le ${dateHeure(f.meta.genere_le)}.</p>`;
+}
+
+/**
+ * Section repliable de la fiche : le titre reste visible, la flèche indique
+ * l'action possible (▼ déplier, ▲ replier). Ouverte par défaut.
+ */
+function bulle(titre: string, contenu: string, classe = ""): string {
+  return `
+    <details class="bulle ${classe}" open>
+      <summary class="bulle-titre">
+        <span class="bulle-intitule">${titre}</span>
+        <span class="bulle-fleche" aria-hidden="true"></span>
+      </summary>
+      <div class="bulle-corps">${contenu}</div>
+    </details>`;
 }
 
 function source(o: Source): string {
@@ -111,14 +126,11 @@ function blocUrbanisme(u: Urbanisme, ctx: Contexte): string {
       ${source(z)}
     </div>`).join("");
 
-  return `
-    <section class="bloc">
-      <h3>Urbanisme</h3>
-      <p class="doc">${doc}</p>
-      ${zones || "<p>Aucune zone du PLU sur cette parcelle.</p>"}
-      ${listeObjets("Prescriptions", u.prescriptions, ctx)}
-      ${listeObjets("Informations", u.informations, ctx)}
-    </section>`;
+  return bulle("<h3>Urbanisme</h3>", `
+    <p class="doc">${doc}</p>
+    ${zones || "<p>Aucune zone du PLU sur cette parcelle.</p>"}
+    ${listeObjets("Prescriptions", u.prescriptions, ctx)}
+    ${listeObjets("Informations", u.informations, ctx)}`);
 }
 
 function mesure(o: ObjetUrba): string {
@@ -156,11 +168,8 @@ function blocServitudes(servitudes: Servitude[], ctx: Contexte): string {
         </ul></details>` : ""}
       ${source(s)}
     </div>`).join("");
-  return `
-    <section class="bloc">
-      <h3>Servitudes d'utilité publique</h3>
-      ${contenu || "<p>Aucune servitude publiée ne touche cette parcelle.</p>"}
-    </section>`;
+  return bulle("<h3>Servitudes d'utilité publique</h3>",
+    contenu || "<p>Aucune servitude publiée ne touche cette parcelle.</p>");
 }
 
 function blocRisques(r: Risques, ctx: Contexte): string {
@@ -193,25 +202,19 @@ function blocRisques(r: Risques, ctx: Contexte): string {
       </li>`;
   }).join("");
 
-  return `
-    <section class="bloc">
-      <h3>Risques</h3>
-      ${zones || "<p>Parcelle hors des zones réglementaires de PPR publiées.</p>"}
-      ${pprCommune ? `
-        <details ${zones ? "" : "open"}><summary>Plans de prévention de la commune (${r.ppr_commune.length})</summary>
-          <ul>${pprCommune}</ul>
-          <p class="source">Source : Géorisques (procédures), DDT (zonages)</p>
-        </details>` : ""}
-    </section>`;
+  return bulle("<h3>Risques</h3>", `
+    ${zones || "<p>Parcelle hors des zones réglementaires de PPR publiées.</p>"}
+    ${pprCommune ? `
+      <details ${zones ? "" : "open"}><summary>Plans de prévention de la commune (${r.ppr_commune.length})</summary>
+        <ul>${pprCommune}</ul>
+        <p class="source">Source : Géorisques (procédures), DDT (zonages)</p>
+      </details>` : ""}`);
 }
 
 function blocAnomalies(anomalies: Anomalie[]): string {
   if (!anomalies.length) return "";
-  return `
-    <section class="bloc">
-      <h3>Contrôles qualité</h3>
-      <ul>${anomalies.map((a) => `
-        <li><span class="etiquette ${a.gravite === "bloquant" ? "danger" : "attention"}">${echapper(a.gravite)}</span>
-          ${echapper(a.message)}</li>`).join("")}</ul>
-    </section>`;
+  return bulle("<h3>Contrôles qualité</h3>", `
+    <ul>${anomalies.map((a) => `
+      <li><span class="etiquette ${a.gravite === "bloquant" ? "danger" : "attention"}">${echapper(a.gravite)}</span>
+        ${echapper(a.message)}</li>`).join("")}</ul>`);
 }
