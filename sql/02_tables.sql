@@ -188,6 +188,31 @@ create index if not exists information_partition_idx on urba.information (partit
 -- SERVITUDES D'UTILITÉ PUBLIQUE (standard CNIG SUP)
 -- =============================================================================
 
+-- Libellés des catégories de SUP (nomenclature nationale), pour la fiche parcelle
+create table if not exists sup.ref_categorie (
+    suptype  text primary key,   -- en minuscules, comme dans sup.assiette
+    libelle  text not null
+);
+comment on table sup.ref_categorie is 'Libellés des principales catégories de servitudes d''utilité publique';
+insert into sup.ref_categorie (suptype, libelle) values
+    ('a4',   'Libre passage le long des cours d''eau non domaniaux'),
+    ('ac1',  'Monuments historiques (abords)'),
+    ('ac2',  'Sites inscrits et classés'),
+    ('ac4',  'Sites patrimoniaux remarquables'),
+    ('as1',  'Protection des captages d''eau potable'),
+    ('el7',  'Alignement des voies'),
+    ('i3',   'Canalisations de gaz'),
+    ('i4',   'Lignes électriques'),
+    ('int1', 'Voisinage des cimetières'),
+    ('pm1',  'Plans de prévention des risques naturels'),
+    ('pm2',  'Installations classées et sites dangereux'),
+    ('pt1',  'Télécommunications : protection contre les perturbations'),
+    ('pt2',  'Télécommunications : protection contre les obstacles'),
+    ('t1',   'Voies ferrées'),
+    ('t5',   'Dégagement aéronautique'),
+    ('t7',   'Aéronautique hors dégagement')
+on conflict (suptype) do nothing;
+
 -- Acte instituant la servitude (classe ACTE_SUP)
 -- Les identifiants GPU ne sont uniques qu'au sein d'une partition (une même
 -- idass peut exister dans les partitions 26 et 07 d'une SUP) ; la jointure
@@ -318,6 +343,7 @@ alter table urba.zone_urba         enable row level security;
 alter table urba.prescription      enable row level security;
 alter table urba.information       enable row level security;
 alter table sup.acte               enable row level security;
+alter table sup.ref_categorie      enable row level security;
 alter table sup.assiette           enable row level security;
 alter table risques.ppr            enable row level security;
 alter table risques.zone_ppr       enable row level security;

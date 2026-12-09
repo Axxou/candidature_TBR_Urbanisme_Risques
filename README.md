@@ -87,11 +87,21 @@ Code de sortie non nul si une étape échoue ou s'il reste une anomalie bloquant
 - [x] Phase 0 : environnement
 - [x] Phase 1 : modèle de données
 - [x] Phase 2 : intégration des données
-- [ ] Phase 3 : fiche parcelle
+- [x] Phase 3 : fiche parcelle
 - [ ] Phase 4 : veille automatique
 - [ ] Phase 5 : GeoServer
 - [ ] Phase 6 : viewer Leaflet
 - [ ] Phase 7 : finalisation
+
+### Fiche parcelle (API REST)
+
+```bash
+curl -X POST "https://<ref-projet>.supabase.co/rest/v1/rpc/fiche_parcelle"      -H "apikey: <clé anon>" -H "Content-Type: application/json"      -d '{"p_idu": "07319000BM0190"}'
+```
+
+Renvoie un JSON : parcelle, document d'urbanisme, zones, prescriptions, informations, servitudes (avec leurs actes), zones de PPR touchées et PPR de la commune. **Chaque élément porte sa source, la date de la donnée chez le producteur et sa date d'intégration.** Une intersection inférieure à 2 % de la parcelle est signalée `marginale` (décalage probable entre cadastre et plan). `parcelle_au_point(p_lon, p_lat)` renvoie la parcelle sous un point.
+
+Sécurité : les tables restent fermées à l'API (RLS sans politique) ; les deux fonctions sont `SECURITY DEFINER`, en lecture seule, avec un `search_path` fixé, et seules exécutables par les rôles `anon` et `authenticated`. Test : `python etl/tester_api.py`.
 
 ## Limites connues
 
@@ -113,3 +123,4 @@ _Section complétée au fil du projet : ce que l'IA a produit, ce qui a été co
 | 2 | Intégration des SUP (`etl/sup.py`) | Trois erreurs du premier jet repérées par recoupement : identifiant d'assiette supposé unique (faux entre partitions 26/07 : T1 perdue au Teil) ; jointure acte par `idsup` (0 % pour AC1 et A4, remplacée par `fichier` : 100 %) ; rattachement communal trop large (débords le long du Rhône, seuil relatif) |
 | 2 | Intégration des PPR (`etl/risques.py`) | Sources recherchées et testées une à une avant le code (Géorisques, WFS BRGM et Géoplateforme sans zonage, data.gouv, Géo-IDE, open-datara) ; paramètre Géorisques corrigé (`code_insee` ignoré → `codeInsee`) ; liens « ZIP » open-datara inutilisables, remplacés par le flux ATOM trouvé via le catalogue ; absence du PSS sud expliquée (zones publiées à 38 km du périmètre) |
 | 2 | Contrôles qualité et commande unique (`etl/controles.py`, `etl/integrer.py`) | Requête de réparation simplifiée après échec ; défaut de conception corrigé (relancer les contrôles effaçait la trace des géométries réparées) ; boucle veille → réintégration testée par simulation |
+| 3 | Fonction `fiche_parcelle` et tests (`sql/03_fiche_parcelle.sql`, `etl/tester_api.py`) | Testée avec le rôle `anon` sur 4 parcelles (U, A, zone rouge du Teil, SPR) ; lecture directe des tables refusée vérifiée ; noms techniques des SUP remplacés par des libellés de catégorie ; seuil « marginal » ajouté après observation des décalages cadastre / plans ; erreur supposée 404 renvoyée en 500 par l'API, corrigée (code `PGRST`) grâce au test REST |
