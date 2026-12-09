@@ -1,13 +1,14 @@
 /* Viewer Urbanisme & risques : mise en page carte + panneau latéral (bas d'écran sur mobile) */
 :root {
-  --encre: #1c2430;
-  --encre-2: #4a5566;
-  --encre-3: #6b7585;
+  --encre: #1d3640;
+  --encre-2: #4a5d64;
+  --encre-3: #6b7c82;
   --fond: #ffffff;
-  --fond-2: #f4f6f9;
-  --trait: #dde2ea;
-  --accent: #1f5fa8;
-  --accent-clair: #e8f0fa;
+  --fond-2: #f1f7f8;
+  --trait: #d9e6e9;
+  --accent: #1f8599;
+  --accent-fonce: #156b7b;
+  --accent-clair: #e6f2f4;
   --alerte: #b42318;
   --alerte-fond: #fdecea;
   --attention: #9a5b00;
@@ -35,10 +36,10 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .82em; word-br
 /* ---------- En-tête ---------- */
 .entete {
   display: flex; align-items: center; gap: 16px;
-  padding: 8px 16px; border-bottom: 1px solid var(--trait); background: var(--fond);
+  padding: 8px 16px; border-top: 4px solid var(--accent); border-bottom: 1px solid var(--trait); background: var(--fond);
   position: relative; z-index: 1100;
 }
-.titre h1 { font-size: 1.05rem; font-weight: 650; letter-spacing: -.01em; }
+.titre h1 { font-size: 1.1rem; font-weight: 650; letter-spacing: -.01em; color: var(--accent); }
 .titre p { font-size: .8rem; color: var(--encre-3); }
 .bandeau-demo {
   margin-left: auto; font-size: .78rem; font-weight: 600; white-space: nowrap;
@@ -53,6 +54,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .82em; word-br
   background: var(--fond-2);
 }
 .recherche input:focus { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--fond); }
+a:hover { color: var(--accent-fonce); }
 #suggestions {
   position: absolute; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px 0; list-style: none;
   background: var(--fond); border: 1px solid var(--trait); border-radius: var(--rayon);
@@ -88,7 +90,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .82em; word-br
 .erreur { color: var(--alerte); background: var(--alerte-fond); padding: 10px 12px; border-radius: var(--rayon); }
 
 /* ---------- Fiche parcelle ---------- */
-.accueil h2 { font-size: 1.1rem; text-transform: none; letter-spacing: 0; color: var(--encre); margin-bottom: 8px; }
+.accueil h2 { font-size: 1.25rem; text-transform: none; letter-spacing: 0; color: var(--accent); margin-bottom: 8px; }
 .accueil p { color: var(--encre-2); margin-bottom: 12px; }
 .exemples { display: grid; gap: 8px; }
 .exemples button {
@@ -96,11 +98,11 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .82em; word-br
   padding: 9px 12px; cursor: pointer;
 }
 .exemples button:hover { border-color: var(--accent); background: var(--accent-clair); }
-.exemples strong { display: block; font-weight: 600; }
+.exemples strong { display: block; font-weight: 600; color: var(--accent-fonce); }
 .exemples span { font-size: .82rem; color: var(--encre-3); }
 
 .fiche-entete .surtitre { font-size: .8rem; color: var(--encre-3); }
-.fiche-entete h2 { font-size: 1.35rem; text-transform: none; letter-spacing: -.01em; color: var(--encre); margin: 2px 0 4px; font-weight: 650; }
+.fiche-entete h2 { font-size: 1.35rem; text-transform: none; letter-spacing: -.01em; color: var(--accent); margin: 2px 0 4px; font-weight: 650; }
 .fiche-entete .idu { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; color: var(--encre-2); }
 .lien-bouton { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; font-size: .85rem; }
 .chiffres { display: flex; gap: 24px; margin: 12px 0 4px; }
@@ -112,7 +114,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .82em; word-br
   padding: 8px 10px; border-radius: var(--rayon);
 }
 .bloc { border-top: 1px solid var(--trait); padding-top: 14px; margin-top: 16px; }
-.bloc > h3 { font-size: 1rem; font-weight: 650; margin-bottom: 8px; }
+.bloc > h3 { font-size: 1rem; font-weight: 650; margin-bottom: 8px; color: var(--accent-fonce); }
 .bloc > p { color: var(--encre-2); }
 .doc { margin-bottom: 10px; color: var(--encre-2); font-size: .9rem; }
 .doc strong { color: var(--encre); }
@@ -147,7 +149,7 @@ details li { margin: 4px 0; font-size: .88rem; }
 .outils { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .outils label { font-size: .85rem; color: var(--encre-2); }
 .outils select { flex: 1; padding: 6px 8px; border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--fond); }
-.passage { background: var(--fond-2); border-radius: var(--rayon); padding: 10px 12px; font-size: .88rem; }
+.passage { background: var(--accent-clair); border-left: 3px solid var(--accent); border-radius: var(--rayon); padding: 10px 12px; font-size: .88rem; }
 .passage .ligne strong { font-weight: 650; }
 .passage p { color: var(--encre-2); margin-top: 4px; }
 .journal { list-style: none; margin: 0; padding: 0; }

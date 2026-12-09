@@ -143,10 +143,10 @@ function dessinerPerimetre(perimetre) {
   const anneauxExterieurs = polygones.map((p) => p[0].map(([lon, lat]) => [lat, lon]));
   const monde = [[-89, -179.9], [-89, 179.9], [89, 179.9], [89, -179.9]];
   L.polygon([monde, ...anneauxExterieurs], {
-    pane: "masque", stroke: false, fillColor: "#1c2430", fillOpacity: 0.32, interactive: false,
+    pane: "masque", stroke: false, fillColor: "#123f49", fillOpacity: 0.32, interactive: false,
   }).addTo(carte);
   const contour = L.geoJSON(union, {
-    pane: "masque", interactive: false, style: { color: "#1c2430", weight: 2.5, fill: false },
+    pane: "masque", interactive: false, style: { color: "#156b7b", weight: 3, fill: false },
   }).addTo(carte);
   if (!location.hash.includes("parcelle=")) carte.fitBounds(contour.getBounds(), { padding: [10, 10], animate: false });
 }
