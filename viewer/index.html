@@ -19,6 +19,15 @@
              aria-controls="suggestions" aria-expanded="false">
       <ul id="suggestions" role="listbox" hidden></ul>
     </form>
+    <!-- Sections de l'application : seule « Carte » est active pour l'instant -->
+    <nav class="sections" aria-label="Sections">
+      <button type="button" class="section" data-section="carte" aria-current="page">Carte</button>
+      <button type="button" class="section" data-section="chatbot">Questionner la donnée</button>
+      <button type="button" class="section" data-section="statistiques">Statistiques</button>
+      <button type="button" class="section" data-section="erreurs">Coquilles / Erreurs</button>
+      <button type="button" class="section" data-section="schema">Schéma</button>
+      <button type="button" class="section" data-section="amelioration">Amélioration</button>
+    </nav>
     <p class="bandeau-demo" title="Seuls les documents officiels (PLU, actes de SUP, PPR approuvés) sont opposables.">
       Démonstration, sans valeur réglementaire
     </p>
