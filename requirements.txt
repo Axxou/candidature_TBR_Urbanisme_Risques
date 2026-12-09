@@ -1,0 +1,8 @@
+requests>=2.32
+psycopg[binary]>=3.2
+python-dotenv>=1.0
+truststore>=0.10  # certificats HTTPS du système (évite CERTIFICATE_VERIFY_FAILED)
+geopandas>=1.0
+pyogrio>=0.10   # lecture/écriture SIG, embarque GDAL (alternative à ogr2ogr)
+shapely>=2.0
+pyproj>=3.6
