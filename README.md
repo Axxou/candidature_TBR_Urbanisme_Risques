@@ -80,3 +80,4 @@ _Section complétée au fil du projet : ce que l'IA a produit, ce qui a été co
 | 0 | Arborescence, README, script de test de connexion | |
 | 1 | Schémas SQL (CNIG), RLS, contrôles de cohérence | Contrainte de géométrie réécrite : PostGIS en déduisait un faux type dans `geometry_columns` (repéré à la vérification) |
 | 2 | Intégration du cadastre Etalab (`etl/cadastre.py`) | Deux bugs trouvés en recomptant les lignes en base : contenance vide convertie en décimal ; transactions imbriquées qui annulaient des communes déjà « chargées » (passage en autocommit) |
+| 2 | Intégration des documents d'urbanisme GPU (`etl/urba.py`) | Comportement réel de l'API vérifié avant d'écrire le code (`_limit`/`_start` ignorés : contrôle reçu = annoncé) ; comptages base = API ; couverture du zonage contrôlée contre le cadastre |
