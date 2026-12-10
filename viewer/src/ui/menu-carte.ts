@@ -1,4 +1,5 @@
 // Menu du bouton « Carte » : active ou désactive les outils de la carte.
+// Utilisable seulement quand la section « carte » est active (aria-current, géré par Sections).
 // Souris : s'ouvre au survol. Tactile et clavier (pas de survol) : s'ouvre à l'appui sur le bouton.
 import { element } from "../utils/dom";
 
@@ -19,7 +20,8 @@ export class MenuCarte {
     this.racine.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") this.ouvrir(false); });
     this.bouton.addEventListener("pointerdown", (e) => { this.dernierPointeur = e.pointerType; });
     this.bouton.addEventListener("click", () => {
-      if (this.dernierPointeur !== "mouse") this.ouvrir(!this.estOuvert);
+      // Souris : le curseur est déjà sur le bouton, la liste s'ouvre dès que le clic a activé la section
+      this.ouvrir(this.dernierPointeur === "mouse" || !this.estOuvert);
       this.dernierPointeur = "";
     });
 
@@ -46,7 +48,8 @@ export class MenuCarte {
   }
 
   /** La feuille de style affiche la liste, avec sa transition, d'après aria-expanded */
-  private ouvrir(ouvert: boolean): void {
+  private ouvrir(demande: boolean): void {
+    const ouvert = demande && this.bouton.hasAttribute("aria-current");
     if (ouvert) this.placer();
     this.bouton.setAttribute("aria-expanded", String(ouvert));
   }

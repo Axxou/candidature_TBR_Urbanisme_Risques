@@ -17,6 +17,7 @@ import { VueFiche } from "./ui/fiche/vue-fiche";
 import { MenuCarte } from "./ui/menu-carte";
 import { Panneau } from "./ui/panneau";
 import { RechercheAdresse } from "./ui/recherche/recherche-adresse";
+import { Sections } from "./ui/sections";
 import { VueVeille } from "./ui/veille/vue-veille";
 
 const ECRAN_ETROIT = "(max-width: 760px)";
@@ -36,14 +37,18 @@ function demarrer(): void {
 
   carte.on("click", (e: L.LeafletMouseEvent) => void fiche.chargerParPoint(e.latlng));
 
+  const sections = new Sections();
+
   const recherche = new RechercheAdresse((adresse) => {
     const [lon = 0, lat = 0] = adresse.geometry.coordinates;
     const position = L.latLng(lat, lon);
+    sections.ouvrirCarte();
     selection.placerMarqueur(position);
     carte.setView(position, zoomPourAdresse(adresse));
     if (designeUneParcelle(adresse)) void fiche.chargerParPoint(position);
   });
 
+  // Après Sections : au clic, la section doit être active avant que le menu ne s'ouvre
   new MenuCarte((option, actif) => {
     // « ia » : simple case à cocher pour l'instant, la fonctionnalité reste à développer
     if (option === "recherche") recherche.activer(actif);

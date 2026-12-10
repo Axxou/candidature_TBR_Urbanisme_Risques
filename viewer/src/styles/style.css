@@ -73,8 +73,8 @@ a:hover { color: var(--accent-fonce); }
 /* Menu du bouton « Carte » : bouton et liste de même largeur, réunis en un seul bloc à l'ouverture */
 .menu-carte { --largeur-menu: 16rem; --rayon-menu: 16px; --duree-menu: .400s; flex: none; }
 .menu-carte .section { width: var(--largeur-menu); border-radius: var(--rayon-menu); text-align: center;
-                       transition: border-radius var(--duree-menu) ease; }
-.menu-carte .section[aria-expanded="true"] { border-radius: var(--rayon-menu) var(--rayon-menu) 0 0; }
+                       transition: border-radius var(--duree-menu) ease, background .15s, color .15s, border-color .15s; }
+.menu-carte .section[aria-expanded="true"] { border-radius: var(--rayon-menu) var(--rayon-menu) 0 0; border-color: var(--accent); }
 .options-carte {
   position: fixed; z-index: 1; width: var(--largeur-menu); padding: 4px 0; overflow: hidden;
   background: var(--fond); border: 1px solid var(--accent); border-top: 0;
@@ -111,7 +111,10 @@ a:hover { color: var(--accent-fonce); }
 #suggestions li[aria-selected="true"], #suggestions li:hover { background: var(--accent-clair); }
 
 /* ---------- Carte et panneau ---------- */
-.contenu { flex: 1; display: flex; min-height: 0; }
+.contenu { position: relative; flex: 1; display: flex; min-height: 0; }
+/* Pages des sections : au-dessus de la carte (contrôles Leaflet : 1000), sous l'en-tête (1100) */
+.page { position: absolute; inset: 0; z-index: 1050; overflow-y: auto; padding: 20px 24px; background: var(--fond); }
+.page h2 { font-size: 1.35rem; font-weight: 650; letter-spacing: -.01em; color: var(--accent); }
 #carte { flex: 1; min-width: 0; background: #e9edf2; }
 .panneau {
   width: var(--largeur-panneau); display: flex; flex-direction: column; min-height: 0;

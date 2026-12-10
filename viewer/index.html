@@ -19,7 +19,7 @@
              aria-controls="suggestions" aria-expanded="false">
       <ul id="suggestions" role="listbox" hidden></ul>
     </form>
-    <!-- Sections de l'application : seule « Carte » est active pour l'instant -->
+    <!-- Sections de l'application : chaque bouton ouvre la page « page-… » correspondante, ou la carte -->
     <nav class="sections" aria-label="Sections">
       <div class="menu-carte" id="menu-carte">
         <button type="button" class="section" id="bouton-carte" data-section="carte" aria-current="page"
@@ -84,6 +84,20 @@
         </div>
       </section>
     </aside>
+
+    <!-- Pages des autres sections : elles recouvrent la carte et le panneau -->
+    <section class="page" id="page-statistiques" aria-labelledby="titre-statistiques" hidden>
+      <h2 id="titre-statistiques">Statistiques</h2>
+    </section>
+    <section class="page" id="page-erreurs" aria-labelledby="titre-erreurs" hidden>
+      <h2 id="titre-erreurs">Coquilles / Erreurs</h2>
+    </section>
+    <section class="page" id="page-schema" aria-labelledby="titre-schema" hidden>
+      <h2 id="titre-schema">Schéma</h2>
+    </section>
+    <section class="page" id="page-amelioration" aria-labelledby="titre-amelioration" hidden>
+      <h2 id="titre-amelioration">Amélioration</h2>
+    </section>
   </main>
 </body>
 </html>
