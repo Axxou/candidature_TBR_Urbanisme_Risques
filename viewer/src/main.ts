@@ -14,6 +14,7 @@ import { element } from "./utils/dom";
 import { lireLienDirect } from "./utils/lien-direct";
 import { VueCouches } from "./ui/couches/vue-couches";
 import { VueFiche } from "./ui/fiche/vue-fiche";
+import { MenuCarte } from "./ui/menu-carte";
 import { Panneau } from "./ui/panneau";
 import { RechercheAdresse } from "./ui/recherche/recherche-adresse";
 import { VueVeille } from "./ui/veille/vue-veille";
@@ -35,12 +36,17 @@ function demarrer(): void {
 
   carte.on("click", (e: L.LeafletMouseEvent) => void fiche.chargerParPoint(e.latlng));
 
-  new RechercheAdresse((adresse) => {
+  const recherche = new RechercheAdresse((adresse) => {
     const [lon = 0, lat = 0] = adresse.geometry.coordinates;
     const position = L.latLng(lat, lon);
     selection.placerMarqueur(position);
     carte.setView(position, zoomPourAdresse(adresse));
     if (designeUneParcelle(adresse)) void fiche.chargerParPoint(position);
+  });
+
+  new MenuCarte((option, actif) => {
+    // « ia » : simple case à cocher pour l'instant, la fonctionnalité reste à développer
+    if (option === "recherche") recherche.activer(actif);
   });
 
   // État initial : lien direct éventuel, sinon accueil

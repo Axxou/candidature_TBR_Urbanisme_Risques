@@ -21,8 +21,17 @@
     </form>
     <!-- Sections de l'application : seule « Carte » est active pour l'instant -->
     <nav class="sections" aria-label="Sections">
-      <button type="button" class="section" data-section="carte" aria-current="page">Carte</button>
-      <button type="button" class="section" data-section="chatbot">Questionner la donnée</button>
+      <div class="menu-carte" id="menu-carte">
+        <button type="button" class="section" id="bouton-carte" data-section="carte" aria-current="page"
+                aria-haspopup="menu" aria-expanded="false" aria-controls="options-carte">Représentation cartographique</button>
+        <!-- Toute la ligne est cliquable ; la case n'est qu'un repère visuel -->
+        <div class="options-carte" id="options-carte" role="menu" aria-labelledby="bouton-carte">
+          <button type="button" role="menuitemcheckbox" aria-checked="true" data-option="recherche">
+            <span class="case" aria-hidden="true"></span>Activer la recherche d'adresse</button>
+          <button type="button" role="menuitemcheckbox" aria-checked="true" data-option="ia">
+            <span class="case" aria-hidden="true"></span>Questionner la donnée via IA</button>
+        </div>
+      </div>
       <button type="button" class="section" data-section="statistiques">Statistiques</button>
       <button type="button" class="section" data-section="erreurs">Coquilles / Erreurs</button>
       <button type="button" class="section" data-section="schema">Schéma</button>

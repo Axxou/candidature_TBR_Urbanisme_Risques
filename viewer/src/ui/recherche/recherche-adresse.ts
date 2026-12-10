@@ -27,6 +27,13 @@ export class RechercheAdresse {
     element("form.recherche").addEventListener("submit", (e) => e.preventDefault());
   }
 
+  /** Désactivé, le champ reste visible mais grisé ; le texte saisi est conservé. */
+  activer(actif: boolean): void {
+    this.champ.disabled = !actif;
+    clearTimeout(this.minuterie);
+    this.fermer();
+  }
+
   private surSaisie(): void {
     clearTimeout(this.minuterie);
     const texte = this.champ.value.trim();
@@ -40,7 +47,8 @@ export class RechercheAdresse {
   private async chercher(texte: string): Promise<void> {
     try {
       const resultats = await chercherAdresses(texte);
-      if (this.champ.value.trim() !== texte) return; // saisie modifiée entre-temps
+      // Saisie modifiée ou recherche désactivée entre-temps
+      if (this.champ.disabled || this.champ.value.trim() !== texte) return;
       this.resultats = resultats;
       this.choix = -1;
       this.ouvrir(resultats.length
@@ -49,6 +57,7 @@ export class RechercheAdresse {
               <small>${echapper(a.properties.context)}</small></li>`).join("")
         : '<li role="option" aria-disabled="true">Aucune adresse trouvée</li>');
     } catch {
+      if (this.champ.disabled) return;
       this.resultats = [];
       this.ouvrir('<li role="option" aria-disabled="true">Service d\'adresses indisponible</li>');
     }
