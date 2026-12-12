@@ -12,11 +12,14 @@ import { api } from "./services/api";
 import { designeUneParcelle, zoomPourAdresse } from "./services/geocodage";
 import { element } from "./utils/dom";
 import { lireLienDirect } from "./utils/lien-direct";
+import { VueAmeliorations } from "./ui/ameliorations/vue-ameliorations";
 import { VueCouches } from "./ui/couches/vue-couches";
+import { VueErreurs } from "./ui/erreurs/vue-erreurs";
 import { VueFiche } from "./ui/fiche/vue-fiche";
 import { MenuCarte } from "./ui/menu-carte";
 import { Panneau } from "./ui/panneau";
 import { RechercheAdresse } from "./ui/recherche/recherche-adresse";
+import { VueSchema } from "./ui/schema/vue-schema";
 import { Sections } from "./ui/sections";
 import { VueVeille } from "./ui/veille/vue-veille";
 
@@ -38,6 +41,9 @@ function demarrer(): void {
   carte.on("click", (e: L.LeafletMouseEvent) => void fiche.chargerParPoint(e.latlng));
 
   const sections = new Sections();
+  new VueErreurs(element("#erreurs-contenu")).construire();
+  new VueAmeliorations(element("#ameliorations-contenu")).construire();
+  new VueSchema(element("#schema-contenu")).construire();
 
   const recherche = new RechercheAdresse((adresse) => {
     const [lon = 0, lat = 0] = adresse.geometry.coordinates;

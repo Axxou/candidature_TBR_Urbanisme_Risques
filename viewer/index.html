@@ -89,14 +89,20 @@
     <section class="page" id="page-statistiques" aria-labelledby="titre-statistiques" hidden>
       <h2 id="titre-statistiques">Statistiques</h2>
     </section>
-    <section class="page" id="page-erreurs" aria-labelledby="titre-erreurs" hidden>
+    <section class="page page-catalogue" id="page-erreurs" aria-labelledby="titre-erreurs" hidden>
       <h2 id="titre-erreurs">Coquilles / Erreurs</h2>
+      <!-- Catalogue construit par src/ui/erreurs/vue-erreurs.ts (données : src/ui/erreurs/catalogue.ts) -->
+      <div id="erreurs-contenu"></div>
     </section>
-    <section class="page" id="page-schema" aria-labelledby="titre-schema" hidden>
+    <section class="page page-catalogue" id="page-schema" aria-labelledby="titre-schema" hidden>
       <h2 id="titre-schema">Schéma</h2>
+      <!-- Schéma d'architecture interactif : src/ui/schema/ (données : architecture.ts) -->
+      <div id="schema-contenu"></div>
     </section>
-    <section class="page" id="page-amelioration" aria-labelledby="titre-amelioration" hidden>
+    <section class="page page-catalogue" id="page-amelioration" aria-labelledby="titre-amelioration" hidden>
       <h2 id="titre-amelioration">Amélioration</h2>
+      <!-- Construit par src/ui/ameliorations/vue-ameliorations.ts (données : src/ui/ameliorations/propositions.ts) -->
+      <div id="ameliorations-contenu"></div>
     </section>
   </main>
 </body>
